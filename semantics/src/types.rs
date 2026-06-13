@@ -212,7 +212,7 @@ impl From<&String> for Type {
 #[derive(Debug, Clone, PartialEq)]
 #[allow(missing_docs)]
 pub struct Scope {
-    pub parent: Option<Box<Scope>>,
+    pub parent: Option<Box<Self>>,
     pub variables: HashMap<String, Variable>,
     pub functions: HashMap<String, Function>,
     pub classes: HashMap<String, Class>,

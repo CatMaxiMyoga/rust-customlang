@@ -1,7 +1,10 @@
 //! Contains types used throughout the parser module.
 
+use serde::Serialize;
+
 /// Contains literal values in the AST.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type", content = "data")]
 pub enum Literal {
     /// An integer literal.
     Integer(i64),
@@ -14,7 +17,8 @@ pub enum Literal {
 }
 
 /// Represents binary operators.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "type", content = "data")]
 pub enum BinaryOperator {
     /// Represents binary addition.
     Add,
@@ -43,14 +47,16 @@ pub enum BinaryOperator {
 }
 
 /// Represents unary operators.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "type", content = "data")]
 pub enum UnaryOperator {
     /// Represents logical NOT operation.
     Not,
 }
 
 /// Represents expressions in the AST.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type", content = "data")]
 pub enum Expression {
     /// A literal expression.
     Literal(Literal),
@@ -107,7 +113,8 @@ impl Expression {
 }
 
 /// Represents statements in the AST.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type", content = "data")]
 pub enum Statement {
     /// A variable declaration statement.
     VariableDeclaration {
@@ -207,14 +214,16 @@ impl Statement {
 }
 
 /// The root node of the AST.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type")]
 pub struct Program {
     /// A list of statements in the program.
     pub statements: Vec<Stmt>,
 }
 
 /// Represents the starting and ending position of a node in the source code.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "type")]
 pub struct Span {
     /// The starting position (line, column).
     pub start: (usize, usize),
@@ -223,7 +232,8 @@ pub struct Span {
 }
 
 /// A node with its associated span in the source code.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "type")]
 pub struct Spanned<T> {
     /// The value with its span.
     pub node: T,

@@ -1,12 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["compiler", "lang", "lexer", "parser", "semantics", "transpiler"]
+members = ["compiler", "lang", "lexer", "parser", "semantics"]
 
 [workspace.lints.clippy]
-pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
-unwrap_used = "deny"
 panic = "deny"
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
 
 [workspace.lints.rust]
 missing_docs = "deny"

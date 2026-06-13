@@ -1,6 +1,7 @@
 /target
-**/cs_runtime/bin
-**/cs_runtime/obj
+**/*.egg-info/
+**/*.venv/
+**/__pycache__/
 
 # Files generated during testing
 output

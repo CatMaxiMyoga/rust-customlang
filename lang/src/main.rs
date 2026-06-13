@@ -1,12 +1,10 @@
 #![allow(missing_docs)]
 
-use std::path::Path;
+use std::{io::Write, path::Path};
 
-use compiler::Compiler;
 use lexer::{Lexer, types::Token};
 use parser::{Parser, types::Program};
 use semantics::SemanticAnalyzer;
-use transpiler::Transpiler;
 
 const LANGUAGE_EXTENSION: &str = "cl";
 
@@ -31,7 +29,10 @@ OPTIONS:
                              2: Parsing / AST Generation + Semantic Analysis
                              3: Transpilation
   -p  --pretty            Pretty-print the output when using -s/--step with a value
-                           of either 1 or 2. Not allowed otherwised
+                           of either 1 or 2. Not allowed otherwise.
+  -j  --json              Print the output in json format when using -s/--step with a
+                           of either 1 or 2. Not allowed otherwise. Use with -p/--pretty
+                           to pretty-print the json output.
 ";
 
 #[allow(clippy::too_many_lines)]
@@ -99,9 +100,12 @@ fn main() {
         });
 
     let pretty: bool = args.iter().any(|x| x == "-p" || x == "--pretty");
+    let json: bool = args.iter().any(|x| x == "-j" || x == "--json");
 
-    if pretty && !(step == 1 || step == 2) {
-        eprint!("-p/--pretty can only be used with -s/--step when step is 1 or 2. {USAGE}");
+    if (pretty || json) && !(step == 1 || step == 2) {
+        eprint!(
+            "-p/--pretty and -j/--json can only be used with -s/--step when step is 1 or 2. {USAGE}"
+        );
         std::process::exit(1);
     }
 
@@ -130,7 +134,16 @@ fn main() {
     };
 
     if step == 1 {
-        if pretty {
+        if json {
+            let json: String = if pretty {
+                serde_json::to_string_pretty(&tokens)
+                    .unwrap_or_else(|_| "Error while converting to JSON".into())
+            } else {
+                serde_json::to_string(&tokens)
+                    .unwrap_or_else(|_| "Error while converting to JSON".into())
+            };
+            print!("{json}");
+        } else if pretty {
             print!("{tokens:#?}");
         } else {
             print!("{tokens:?}");
@@ -152,8 +165,23 @@ fn main() {
         std::process::exit(1);
     });
 
+    let program_json: String = serde_json::to_string(&program).unwrap_or_else(|_| {
+        eprintln!("Error converting AST to JSON. This is an internal error.");
+        std::process::exit(1)
+    });
+
     if step == 2 {
-        if pretty {
+        if json {
+            let json: String = if pretty {
+                serde_json::to_string_pretty(&program).unwrap_or_else(|_| {
+                    eprintln!("Error converting AST to JSON. This is an internal error.");
+                    std::process::exit(1)
+                })
+            } else {
+                program_json
+            };
+            print!("{json}");
+        } else if pretty {
             print!("{program:#?}");
         } else {
             print!("{program:?}");
@@ -161,20 +189,99 @@ fn main() {
         std::process::exit(0);
     }
 
-    let transpiled_code: Result<String, String> = Transpiler::transpile(program);
-
-    let transpiled_code: String = match transpiled_code {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("Transpiler error: {e}");
+    #[cfg(debug_assertions)]
+    let python_dir: std::path::PathBuf = std::path::PathBuf::from(std::env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap_or_else(|| {
+            eprintln!("Error getting parent directory of Cargo manifest.");
             std::process::exit(1);
-        }
-    };
+        })
+        .join("codegen");
+    #[cfg(not(debug_assertions))]
+    let python_dir: std::path::PathBuf = std::env::current_exe()
+        .unwrap_or_else(|e| {
+            eprintln!("Error getting current executable path: {e}");
+            std::process::exit(1);
+        })
+        .parent()
+        .unwrap_or_else(|| {
+            eprintln!("Error getting parent directory of executable.");
+            std::process::exit(1);
+        });
 
-    if step == 3 {
-        print!("{transpiled_code}");
-        std::process::exit(0);
+    let pyproject_path: std::path::PathBuf = python_dir.join("pyproject.toml");
+
+    if !pyproject_path.exists() {
+        eprintln!(
+            "Python project for LLVM IR codegen not found at expected path: {}",
+            python_dir.display()
+        );
+        std::process::exit(1);
     }
 
-    Compiler::compile(&transpiled_code, output_filename);
+    if std::process::Command::new("uv")
+        .arg("--version")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_err()
+    {
+        eprintln!("`uv` is not installed or not found in PATH. Please install `uv` to proceed.");
+        std::process::exit(1);
+    }
+
+    let mut python_child = std::process::Command::new("uv")
+        .arg("run")
+        .arg("main")
+        .current_dir(python_dir)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::inherit())
+        .spawn()
+        .unwrap_or_else(|e| {
+            eprintln!("Error spawning Python process: {e}");
+            std::process::exit(1);
+        });
+
+    python_child
+        .stdin
+        .as_mut()
+        .unwrap_or_else(|| {
+            eprintln!("Error getting stdin of Python process");
+            std::process::exit(1);
+        })
+        .write_all(program_json.as_bytes())
+        .unwrap_or_else(|e| {
+            eprintln!("Error writing to stdin of Python process: {e}");
+            std::process::exit(1);
+        });
+
+    let python_output: std::process::Output = python_child.wait_with_output().unwrap_or_else(|e| {
+        eprintln!("Error waiting for Python process to finish: {e}");
+        std::process::exit(1);
+    });
+
+    let llvm_ir: String = String::from_utf8(python_output.stdout).unwrap_or_else(|e| {
+        eprintln!("Error reading stdout of Python process: {e}");
+        std::process::exit(1);
+    });
+
+    println!("{llvm_ir}");
+
+    // let transpiled_code: Result<String, String> = Transpiler::transpile(program);
+    //
+    // let transpiled_code: String = match transpiled_code {
+    //     Ok(c) => c,
+    //     Err(e) => {
+    //         eprintln!("Transpiler error: {e}");
+    //         std::process::exit(1);
+    //     }
+    // };
+    //
+    // if step == 3 {
+    //     print!("{transpiled_code}");
+    //     std::process::exit(0);
+    // }
+    //
+    // Compiler::compile(&transpiled_code, output_filename);
 }

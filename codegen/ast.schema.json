@@ -1,0 +1,561 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$ref": "#/definitions/Program",
+  "definitions": {
+    "Program": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Program" },
+        "statements": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/TopLevelStatement" }
+        }
+      },
+      "required": ["type", "statements"],
+      "additionalProperties": false
+    },
+    "TopLevelStatement": {
+      "oneOf": [
+        { "$ref": "#/definitions/ClassDeclarationSpanned" },
+        { "$ref": "#/definitions/FunctionDeclarationSpanned" }
+      ]
+    },
+    "FunctionDeclarationSpanned": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Spanned" },
+        "node": { "$ref": "#/definitions/FunctionDeclaration" },
+        "span": { "$ref": "#/definitions/Span" }
+      },
+      "required": ["type", "node", "span"],
+      "additionalProperties": false
+    },
+    "ClassDeclarationSpanned": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Spanned" },
+        "node": { "$ref": "#/definitions/ClassDeclaration" },
+        "span": { "$ref": "#/definitions/Span" }
+      },
+      "required": ["type", "node", "span"],
+      "additionalProperties": false
+    },
+    "SpannedStatement": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Spanned" },
+        "node": { "$ref": "#/definitions/Statement" },
+        "span": { "$ref": "#/definitions/Span" }
+      },
+      "required": ["type", "node", "span"],
+      "additionalProperties": false
+    },
+    "SpannedExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Spanned" },
+        "node": { "$ref": "#/definitions/Expression" },
+        "span": { "$ref": "#/definitions/Span" }
+      },
+      "required": ["type", "node", "span"],
+      "additionalProperties": false
+    },
+    "Span": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Span" },
+        "start": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "end": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": ["type", "start", "end"],
+      "additionalProperties": false
+    },
+    "Statement": {
+      "oneOf": [
+        { "$ref": "#/definitions/VariableDeclaration" },
+        { "$ref": "#/definitions/FieldDeclaration" },
+        { "$ref": "#/definitions/Assignment" },
+        { "$ref": "#/definitions/FunctionDeclaration" },
+        { "$ref": "#/definitions/ClassDeclaration" },
+        { "$ref": "#/definitions/MethodDeclaration" },
+        { "$ref": "#/definitions/IfStatement" },
+        { "$ref": "#/definitions/WhileStatement" },
+        { "$ref": "#/definitions/ReturnStatement" },
+        { "$ref": "#/definitions/ExpressionStatement" }
+      ]
+    },
+    "VariableDeclaration": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "VariableDeclaration" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "type_": { "type": "string" },
+            "name": { "type": "string" },
+            "value": {
+              "anyOf": [
+                { "type": "null" },
+                { "$ref": "#/definitions/SpannedExpression" }
+              ]
+            }
+          },
+          "required": ["type_", "name", "value"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "FieldDeclaration": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "FieldDeclaration" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "type_": { "type": "string" },
+            "name": { "type": "string" },
+            "value": {
+              "anyOf": [
+                { "type": "null" },
+                { "$ref": "#/definitions/SpannedExpression" }
+              ]
+            },
+            "static_": { "type": "boolean" }
+          },
+          "required": ["type_", "name", "value", "static_"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "Assignment": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Assignment" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "assignee": { "$ref": "#/definitions/SpannedExpression" },
+            "value": { "$ref": "#/definitions/SpannedExpression" }
+          },
+          "required": ["assignee", "value"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "FunctionDeclaration": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "FunctionDeclaration" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "return_type": { "type": "string" },
+            "name": { "type": "string" },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": { "type": "string" },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "body": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/SpannedStatement" }
+            }
+          },
+          "required": ["return_type", "name", "parameters", "body"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "ClassDeclaration": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "ClassDeclaration" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" },
+            "body": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/SpannedStatement" }
+            }
+          },
+          "required": ["name", "body"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "MethodDeclaration": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "MethodDeclaration" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "return_type": { "type": "string" },
+            "name": { "type": "string" },
+            "parameters": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": { "type": "string" },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "body": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/SpannedStatement" }
+            },
+            "static_": { "type": "boolean" }
+          },
+          "required": ["return_type", "name", "parameters", "body", "static_"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "IfStatement": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "If" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "conditional_branches": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": [
+                  { "$ref": "#/definitions/SpannedExpression" },
+                  {
+                    "type": "array",
+                    "items": { "$ref": "#/definitions/SpannedStatement" }
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2,
+                "additionalItems": false
+              }
+            },
+            "else_branch": {
+              "anyOf": [
+                { "type": "null" },
+                {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/SpannedStatement" }
+                }
+              ]
+            }
+          },
+          "required": ["conditional_branches", "else_branch"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "WhileStatement": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "While" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "condition": { "$ref": "#/definitions/SpannedExpression" },
+            "body": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/SpannedStatement" }
+            }
+          },
+          "required": ["condition", "body"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "ReturnStatement": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Return" },
+        "data": {
+          "anyOf": [
+            { "type": "null" },
+            { "$ref": "#/definitions/SpannedExpression" }
+          ]
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "ExpressionStatement": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Expression" },
+        "data": { "$ref": "#/definitions/SpannedExpression" }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "Expression": {
+      "oneOf": [
+        { "$ref": "#/definitions/LiteralExpression" },
+        { "$ref": "#/definitions/IdentifierExpression" },
+        { "$ref": "#/definitions/BinaryExpression" },
+        { "$ref": "#/definitions/UnaryExpression" },
+        { "$ref": "#/definitions/CallExpression" },
+        { "$ref": "#/definitions/MemberAccessExpression" },
+        { "$ref": "#/definitions/SelfExpression" }
+      ]
+    },
+    "LiteralExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Literal" },
+        "data": { "$ref": "#/definitions/Literal" }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "IdentifierExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Identifier" },
+        "data": { "type": "string" }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "BinaryExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Binary" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "left": { "$ref": "#/definitions/SpannedExpression" },
+            "operator": { "$ref": "#/definitions/BinaryOperator" },
+            "right": { "$ref": "#/definitions/SpannedExpression" }
+          },
+          "required": ["left", "operator", "right"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "UnaryExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Unary" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "operator": { "$ref": "#/definitions/UnaryOperator" },
+            "operand": { "$ref": "#/definitions/SpannedExpression" }
+          },
+          "required": ["operator", "operand"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "CallExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Call" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "callee": { "$ref": "#/definitions/SpannedExpression" },
+            "arguments": {
+              "type": "array",
+              "items": { "$ref": "#/definitions/SpannedExpression" }
+            }
+          },
+          "required": ["callee", "arguments"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "MemberAccessExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "MemberAccess" },
+        "data": {
+          "type": "object",
+          "properties": {
+            "object": { "$ref": "#/definitions/SpannedExpression" },
+            "member": { "type": "string" }
+          },
+          "required": ["object", "member"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "data"],
+      "additionalProperties": false
+    },
+    "SelfExpression": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "Self_" }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "Literal": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "Integer" },
+            "data": { "type": "integer" }
+          },
+          "required": ["type", "data"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "Float" },
+            "data": { "type": "number" }
+          },
+          "required": ["type", "data"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "String" },
+            "data": { "type": "string" }
+          },
+          "required": ["type", "data"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "Boolean" },
+            "data": { "type": "boolean" }
+          },
+          "required": ["type", "data"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "BinaryOperator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "type": { "const": "Add" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "Subtract" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "Multiply" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "Divide" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "Equals" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "NotEquals" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "LessThan" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "GreaterThan" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "LessThanOrEqual" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "GreaterThanOrEqual" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "And" } },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": { "type": { "const": "Or" } },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "UnaryOperator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": { "type": { "const": "Not" } },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

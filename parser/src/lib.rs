@@ -740,7 +740,11 @@ impl Parser {
                 node: Statement::MethodDeclaration {
                     return_type,
                     name: if constructor {
-                        self.inside_class.as_ref().expect("checked before").clone()
+                        {
+                            let this = self.inside_class.as_ref();
+                            this.unwrap_or_else(|| unreachable!("checked before"))
+                        }
+                        .clone()
                     } else {
                         name
                     },

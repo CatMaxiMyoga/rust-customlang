@@ -1,7 +1,10 @@
 //! Contains the types used in the lexer implementation.
 
+use serde::Serialize;
+
 /// Defines the different keywords recognized by the lexer.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "type", content = "data")]
 pub enum Keyword {
     /// Return keyword, used for returning values from functions.
     Return,
@@ -23,7 +26,8 @@ pub enum Keyword {
 
 /// Defines the different kinds of tokens that can be recognized by the lexer. Each variant may
 /// hold associated data relevant to that token type.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type", content = "data")]
 pub enum TokenKind {
     /// Represents an integer literal.
     Integer(i64),
@@ -84,7 +88,8 @@ pub enum TokenKind {
 }
 
 /// Represents a token with its kind and position in the source code. The kind contains the value.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type")]
 pub struct Token {
     /// The kind (and potential value) of the token.
     pub kind: TokenKind,
